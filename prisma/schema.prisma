@@ -1,0 +1,220 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id        Int      @id @default(autoincrement())
+  name      String
+  key       String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  rolePermissions RolePermission[]
+  users           User[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id        Int      @id @default(autoincrement())
+  name      String
+  resource  String
+  key       String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           Int      @id @default(autoincrement())
+  roleId       Int      @map("role_id")
+  permissionId Int      @map("permission_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @default(now()) @map("updated_at")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@map("role_permissions")
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String   @unique
+  password    String
+  avatar      String?
+  phoneNumber String   @map("phone_number")
+  roleId      Int      @map("role_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @map("updated_at")
+
+  role              Role                @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  employeeBranch    EmployeeBranch[]
+  userAddress       UserAddress[]
+  shipmentDetail    ShipmentDetail[]
+  shipmentHistory   ShipmentHistory[]
+  shipmentBranchLog ShipmentBranchLog[]
+
+  @@map("users")
+}
+
+model Branch {
+  id                Int                 @id @default(autoincrement())
+  name              String
+  address           String
+  phoneNumber       String              @map("phone_number")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @default(now()) @map("updated_at")
+  employeeBranch    EmployeeBranch[]
+  shipmentHistory   ShipmentHistory[]
+  shipmentBranchLog ShipmentBranchLog[]
+
+  @@map("branches")
+}
+
+model EmployeeBranch {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  branchId  Int      @map("branch_id")
+  type      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("employee_branches")
+}
+
+model UserAddress {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  address   String
+  tag       String?
+  latitude  Decimal?
+  longitude Decimal?
+  label     String?
+  photo     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shipmentDetail ShipmentDetail[]
+
+  @@map("user_addresses")
+}
+
+model Shipment {
+  id                Int                 @id @default(autoincrement())
+  paymentStatus     String              @map("payment_status")
+  deliveryStatus    String              @map("delivery_status")
+  trackingNumber    String              @map("tracking_number")
+  price             Int
+  distance          Decimal
+  qrCode            String              @map("qr_code")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @default(now()) @map("updated_at")
+  shipmentDetail    ShipmentDetail[]
+  shipmentHistory   ShipmentHistory[]
+  shipmentBranchLog ShipmentBranchLog[]
+  payment           Payment[]
+
+  @@map("shipments")
+}
+
+model ShipmentDetail {
+  id                   Int      @id @default(autoincrement())
+  shipmentId           Int      @map("shipment_id")
+  userId               Int      @map("user_id")
+  pickupAddressId      Int      @map("pickup_address_id")
+  weight               Decimal
+  deliveryType         String   @map("delivery_type")
+  destinationAdress    String   @map("destination_adress")
+  packageType          String   @map("package_type")
+  pickupProof          String?  @map("pickup_proof")
+  receiptProof         String?  @map("receipt_proof")
+  destinationLatitude  Decimal  @map("destination_latitude")
+  destinationLongitude Decimal  @map("destination_longitude")
+  recipientName        String   @map("recipient_name")
+  recipientPhoneNumber String   @map("recipient_phone_number")
+  basePrice            Int?     @map("base_price")
+  distancePrice        Int?     @map("distance_price")
+  weightPrice          Int?     @map("weight_price")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @default(now()) @map("updated_at")
+
+  shipment      Shipment    @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pickupAddress UserAddress @relation(fields: [pickupAddressId], references: [id], onDelete: Cascade)
+
+  @@map("shipment_details")
+}
+
+model ShipmentHistory {
+  id          Int      @id @default(autoincrement())
+  shipmentId  Int      @map("shipment_id")
+  status      String
+  description String?
+  branchId    Int      @map("branch_id")
+  userId      Int      @map("user_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @map("updated_at")
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch   Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("shipment_histories")
+}
+
+model ShipmentBranchLog {
+  id              Int      @id @default(autoincrement())
+  shipmenId       Int      @map("shipment_id")
+  branchId        Int      @map("branch_id")
+  trackingNumber  String   @map("tracking_number")
+  type            String
+  status          String
+  description     String?
+  scannedByUserId Int      @map("scanned_by_user_id")
+  scanTime        DateTime @default(now()) @map("scan_time")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @default(now()) @map("updated_at")
+
+  shipment Shipment @relation(fields: [shipmenId], references: [id], onDelete: Cascade)
+  branch   Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [scannedByUserId], references: [id], onDelete: Cascade)
+
+  @@map("shipment_branch_logs")
+}
+
+model Payment {
+  id            Int       @id @default(autoincrement())
+  shipmentId    Int       @map("shipment_id")
+  paymentMethod String    @map("payment_method")
+  status        String
+  expiryDate    DateTime? @map("expiry_date")
+  externalId    String?   @map("external_id")
+  invoiceId     String?   @map("invoice_id")
+  invoiceUrl    String?   @map("invoice_url")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @default(now()) @map("updated_at")
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
